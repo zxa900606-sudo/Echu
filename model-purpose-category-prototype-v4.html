@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>易初管理系统 - 型号与用途分类（新增/修改/删除原型）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; font-family: "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif; font-size: 13px; color: #606266; background: #f0f2f5; }
+
+  .app-wrapper { display: flex; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar { width: 180px; background: #001529; color: #bfcbd9; display: flex; flex-direction: column; flex-shrink: 0; user-select: none; position: sticky; top: 0; height: 100vh; }
+  .logo-box { height: 50px; display: flex; align-items: center; padding: 0 14px; background: #002140; color: #fff; font-weight: 600; font-size: 15px; gap: 8px; }
+  .logo-icon { width: 22px; height: 22px; border-radius: 50%; background: #409EFF; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; }
+  .menu-search { padding: 8px 10px; background: #fff; }
+  .menu-search input { width: 100%; height: 28px; border: 1px solid #dcdfe6; border-radius: 3px; padding: 0 8px; font-size: 12px; outline: none; }
+  .menu-list { flex: 1; overflow-y: auto; padding: 4px 0; }
+  .menu-item { height: 40px; display: flex; align-items: center; padding: 0 18px; font-size: 13px; color: #a6adb4; cursor: pointer; gap: 10px; transition: all .15s; }
+  .menu-item:hover { color: #fff; background: rgba(255,255,255,0.06); }
+  .menu-item.active { background: #409EFF; color: #fff; }
+  .menu-item .ico { width: 14px; text-align: center; font-size: 12px; opacity: .85; }
+
+  /* Main */
+  .main-container { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+  /* Navbar */
+  .navbar { height: 50px; background: #fff; border-bottom: 1px solid #e6ebf5; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; flex-shrink: 0; }
+  .nav-left { display: flex; align-items: center; gap: 12px; font-size: 13px; color: #97a8be; }
+  .nav-left .hamburger { font-size: 16px; color: #303133; cursor: pointer; }
+  .nav-left .crumb-current { color: #303133; font-weight: 500; }
+  .nav-right { display: flex; align-items: center; gap: 14px; }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; background: #c0c4cc; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+  .spec-btn { padding: 5px 10px; border: 1px solid #b3d8ff; background: #ecf5ff; color: #409EFF; border-radius: 3px; font-size: 12px; cursor: pointer; font-weight: 500; }
+  .spec-btn:hover { background: #409EFF; color: #fff; }
+
+  /* Tags bar */
+  .tags-view { height: 34px; background: #fff; border-bottom: 1px solid #d8dce5; display: flex; align-items: center; padding: 0 12px; gap: 6px; flex-shrink: 0; }
+  .tag-tab { display: inline-flex; align-items: center; height: 26px; padding: 0 12px; font-size: 12px; background: #409EFF; color: #fff; border-radius: 2px; }
+
+  /* Content */
+  .app-main { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+  .card { background: #fff; border: 1px solid #e6ebf5; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,21,41,.04); }
+
+  /* Search Card (独立的搜索区域) */
+  .filter-card { padding: 12px 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+  .filter-form { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+  .form-item { display: flex; align-items: center; gap: 8px; }
+  .form-item label { font-size: 13px; color: #606266; font-weight: 500; white-space: nowrap; }
+  .el-input { height: 30px; border: 1px solid #dcdfe6; border-radius: 4px; padding: 0 10px; font-size: 13px; color: #606266; outline: none; width: 170px; transition: border-color .2s; }
+  .el-input:focus { border-color: #409EFF; }
+  .el-select { height: 30px; border: 1px solid #dcdfe6; border-radius: 4px; padding: 0 8px; font-size: 13px; color: #606266; background: #fff; outline: none; min-width: 150px; cursor: pointer; }
+  .el-select:focus { border-color: #409EFF; }
+
+  /* Buttons */
+  .btn { height: 30px; padding: 0 14px; border-radius: 4px; font-size: 12px; cursor: pointer; border: 1px solid #dcdfe6; background: #fff; color: #606266; display: inline-flex; align-items: center; gap: 5px; transition: all .15s; white-space: nowrap; }
+  .btn:hover { color: #409EFF; border-color: #c6e2ff; background: #ecf5ff; }
+  .btn-primary { background: #409EFF; border-color: #409EFF; color: #fff; }
+  .btn-primary:hover { background: #66b1ff; border-color: #66b1ff; color: #fff; }
+  .btn-success { background: #67C23A; border-color: #67C23A; color: #fff; }
+  .btn-success:hover { background: #85ce61; border-color: #85ce61; color: #fff; }
+  .btn-danger { background: #F56C6C; border-color: #F56C6C; color: #fff; }
+  .btn-danger:hover { background: #f78989; border-color: #f78989; color: #fff; }
+  .btn-text { border: none; background: transparent; padding: 2px 6px; height: auto; font-size: 12px; color: #409EFF; cursor: pointer; }
+  .btn-text:hover { text-decoration: underline; background: transparent; }
+  .btn-text.danger { color: #F56C6C; }
+  .btn-text.disabled { color: #c0c4cc; cursor: not-allowed; text-decoration: none; }
+
+  /* Highlight badge for new feature */
+  .new-badge { display: inline-block; background: #fef0f0; color: #f56c6c; border: 1px solid #fbc4c4; border-radius: 3px; font-size: 10px; padding: 0 4px; line-height: 15px; margin-left: 4px; vertical-align: middle; font-weight: 600; }
+
+  /* Table Card */
+  .table-card { display: flex; flex-direction: column; }
+
+  /* 功能菜单区域（位于列表标题上方，与搜索区域分开） */
+  .table-action-bar { padding: 10px 16px; border-bottom: 1px solid #ebeef5; display: flex; align-items: center; justify-content: space-between; background: #fff; gap: 12px; flex-wrap: wrap; }
+  .action-left { display: flex; align-items: center; gap: 10px; }
+  .action-right { display: flex; align-items: center; gap: 12px; }
+  .toolbar-tip { font-size: 12px; color: #F56C6C; }
+  .toolbar-tip strong { color: #F56C6C; }
+  .red-note { color: #F56C6C; }
+
+  .table-wrap { max-height: 540px; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+  thead th { position: sticky; top: 0; z-index: 2; background: #f5f7fa; color: #606266; font-weight: 600; text-align: left; padding: 9px 10px; border-bottom: 1px solid #ebeef5; border-right: 1px solid #ebeef5; white-space: nowrap; }
+  thead th:last-child, tbody td:last-child { border-right: none; }
+  tbody td { padding: 6px 10px; border-bottom: 1px solid #ebeef5; border-right: 1px solid #ebeef5; color: #606266; vertical-align: middle; }
+  tbody tr:hover { background: #f5f7fa; }
+  .tbl-select { width: 100%; height: 28px; border: 1px solid #dcdfe6; border-radius: 3px; padding: 0 6px; font-size: 12px; color: #606266; background: #fff; outline: none; }
+  .tbl-select:focus { border-color: #409EFF; }
+  .tbl-select.placeholder { color: #c0c4cc; }
+  .model-name { font-weight: 500; color: #303133; }
+  .bind-tag { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 11px; line-height: 18px; }
+  .bind-tag.bound { background: #f4f4f5; color: #909399; border: 1px solid #e9e9eb; }
+  .bind-tag.unbound { background: #f0f9eb; color: #67c23a; border: 1px solid #e1f3d8; }
+  .sort-icon { color: #c0c4cc; font-size: 10px; margin-left: 3px; }
+  .op-cell { display: flex; align-items: center; gap: 6px; }
+
+  /* Pagination */
+  .pagination-bar { padding: 10px 16px; border-top: 1px solid #ebeef5; display: flex; align-items: center; justify-content: flex-end; gap: 10px; font-size: 12px; color: #606266; background: #fff; }
+  .page-btn { min-width: 26px; height: 26px; border: 1px solid #dcdfe6; background: #f4f4f5; border-radius: 2px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+  .page-btn.active { background: #409EFF; border-color: #409EFF; color: #fff; }
+
+  /* Modal */
+  .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; align-items: center; justify-content: center; z-index: 1000; }
+  .modal-mask.show { display: flex; }
+  .modal-box { background: #fff; border-radius: 6px; width: 460px; max-width: 92vw; box-shadow: 0 8px 28px rgba(0,0,0,0.18); overflow: hidden; animation: fadeIn .18s ease-out; }
+  .modal-box.wide { width: 680px; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+  .modal-header { padding: 14px 18px; border-bottom: 1px solid #ebeef5; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600; color: #303133; }
+  .modal-close { border: none; background: transparent; font-size: 18px; color: #909399; cursor: pointer; line-height: 1; }
+  .modal-close:hover { color: #303133; }
+  .modal-body { padding: 18px 20px; }
+  .modal-footer { padding: 12px 18px; border-top: 1px solid #ebeef5; display: flex; justify-content: flex-end; gap: 10px; background: #fafafa; }
+
+  .modal-form-row { display: flex; align-items: flex-start; margin-bottom: 16px; }
+  .modal-form-row:last-child { margin-bottom: 0; }
+  .modal-form-row label { width: 110px; text-align: right; padding-right: 12px; line-height: 32px; font-size: 13px; color: #606266; flex-shrink: 0; }
+  .modal-form-row label .req { color: #F56C6C; margin-right: 3px; }
+  .modal-form-ctrl { flex: 1; }
+  .modal-form-ctrl .el-input, .modal-form-ctrl .el-select { width: 100%; height: 32px; }
+  .modal-form-ctrl .el-input:disabled, .modal-form-ctrl .el-select:disabled { background: #f5f7fa; color: #a8abb2; cursor: not-allowed; }
+  .field-hint { font-size: 11px; color: #F56C6C; margin-top: 4px; line-height: 1.4; }
+  .field-error { font-size: 11px; color: #F56C6C; margin-top: 4px; display: none; }
+  .alert-info { background: #ecf5ff; border: 1px solid #d9ecff; color: #409EFF; padding: 8px 12px; border-radius: 4px; font-size: 12px; margin-bottom: 14px; line-height: 1.5; }
+  .alert-warn { background: #fdf6ec; border: 1px solid #faecd8; color: #e6a23c; padding: 8px 12px; border-radius: 4px; font-size: 12px; margin-bottom: 14px; line-height: 1.5; }
+
+  /* Spec Table */
+  .spec-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+  .spec-table th, .spec-table td { border: 1px solid #ebeef5; padding: 8px 10px; text-align: left; }
+  .spec-table th { background: #f5f7fa; color: #303133; font-weight: 600; }
+
+  /* Toast */
+  .toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 2000; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .toast { padding: 10px 18px; border-radius: 4px; font-size: 13px; box-shadow: 0 4px 12px rgba(0,0,0,0.12); display: flex; align-items: center; gap: 8px; animation: fadeIn .2s ease-out; }
+  .toast.success { background: #f0f9eb; border: 1px solid #e1f3d8; color: #67C23A; }
+  .toast.error { background: #fef0f0; border: 1px solid #fde2e2; color: #F56C6C; }
+  .toast.info { background: #edf2fc; border: 1px solid #ebeef5; color: #606266; }
+
+  /* Bottom Design Spec Section (separated from formal page) */
+  .bottom-divider {
+    margin: 26px 0 18px;
+    border-top: 2px dashed #c0c4cc;
+    position: relative;
+    text-align: center;
+  }
+  .bottom-divider span {
+    position: relative;
+    top: -12px;
+    background: #f0f2f5;
+    padding: 0 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #F56C6C;
+  }
+  .design-section {
+    background: #fff;
+    border: 1px solid #e6ebf5;
+    border-radius: 6px;
+    padding: 18px 20px;
+    box-shadow: 0 2px 8px rgba(0,21,41,.05);
+  }
+  .design-section-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #303133;
+    margin-bottom: 12px;
+    padding-left: 10px;
+    border-left: 4px solid #409EFF;
+  }
+  .dialog-gallery {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-top: 16px;
+  }
+  .dialog-snapshot-card {
+    flex: 1 1 420px;
+    border: 1px solid #dcdfe6;
+    border-radius: 6px;
+    background: #fafafa;
+    overflow: hidden;
+  }
+  .dialog-snapshot-header {
+    padding: 10px 14px;
+    background: #f5f7fa;
+    border-bottom: 1px solid #ebeef5;
+    font-size: 13px;
+    font-weight: 600;
+    color: #303133;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .dialog-snapshot-stage {
+    padding: 20px;
+    background: #eef2f7;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .static-modal {
+    width: 440px;
+    max-width: 100%;
+    background: #fff;
+    border-radius: 6px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+    overflow: hidden;
+    border: 1px solid #ebeef5;
+  }
+  .static-modal .modal-body { padding: 16px 18px; }
+  .static-modal .modal-footer { padding: 10px 16px; }
+
+</style>
+</head>
+<body>
+<div class="app-wrapper">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo-box">
+      <span class="logo-icon">E</span>
+      <span>易初管理系统</span>
+    </div>
+    <div class="menu-search">
+      <input type="text" placeholder="搜索菜单">
+    </div>
+    <div class="menu-list">
+      <div class="menu-item"><span class="ico">⌂</span>首页</div>
+      <div class="menu-item"><span class="ico">⚙</span>系统管理</div>
+      <div class="menu-item"><span class="ico">▤</span>素材中心</div>
+      <div class="menu-item"><span class="ico">♟</span>人事中心</div>
+      <div class="menu-item"><span class="ico">⊕</span>客户中心</div>
+      <div class="menu-item"><span class="ico">¥</span>价格中心</div>
+      <div class="menu-item active"><span class="ico">◫</span>产品中心</div>
+      <div class="menu-item"><span class="ico">◰</span>订单中心</div>
+      <div class="menu-item"><span class="ico">◱</span>仓储中心</div>
+      <div class="menu-item"><span class="ico">◲</span>生产中心</div>
+      <div class="menu-item"><span class="ico">◳</span>信控中心</div>
+      <div class="menu-item"><span class="ico">◴</span>结算中心</div>
+      <div class="menu-item"><span class="ico">◔</span>数据报表</div>
+      <div class="menu-item"><span class="ico">↓</span>数据同步</div>
+      <div class="menu-item"><span class="ico">⚑</span>标签管理</div>
+      <div class="menu-item"><span class="ico">⚒</span>配置管理</div>
+      <div class="menu-item"><span class="ico">◵</span>基础设施</div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-container">
+    <header class="navbar">
+      <div class="nav-left">
+        <span class="hamburger">☰</span>
+        <span>产品中心 / <span class="crumb-current">型号与用途分类</span></span>
+      </div>
+      <div class="nav-right">
+        
+        <span class="avatar">超</span>
+        <span style="color:#303133;font-size:13px;">超级管理员</span>
+      </div>
+    </header>
+
+    <div class="tags-view">
+      <span class="tag-tab">型号与用途分类</span>
+    </div>
+
+    <main class="app-main">
+      <!-- 1. 独立的搜索区域 -->
+      <section class="card filter-card">
+        <div class="filter-form">
+          <div class="form-item">
+            <label>型号</label>
+            <input type="text" id="filterModel" class="el-input" placeholder="请输入型号">
+          </div>
+          <div class="form-item">
+            <label>用途分类</label>
+            <select id="filterCategory" class="el-select">
+              <option value="">请选择用途分类</option>
+              <option value="工业基础线缆">工业基础线缆</option>
+              <option value="特种高温线缆">特种高温线缆</option>
+              <option value="新能源线缆">新能源线缆</option>
+              <option value="通信与控制线缆">通信与控制线缆</option>
+            </select>
+          </div>
+          <div class="form-item">
+            <button class="btn btn-primary" onclick="renderTable()">查询</button>
+            <button class="btn" onclick="resetFilter()">重置</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 列表卡片：上方为独立功能菜单区域，下方为表头与数据列表 -->
+      <section class="card table-card">
+        <!-- 功能菜单区域（列表标题上方，新增型号位于左上角） -->
+        <div class="table-action-bar">
+          <div class="action-left">
+            <button class="btn btn-primary" onclick="openAddModal()">+ 新增型号 <span class="new-badge">NEW</span></button>
+          </div>
+          <div class="action-right">
+            <div class="toolbar-tip">
+              说明：<strong>是否统计销售额</strong>、<strong>用途分类</strong>支持行内下拉直接修改；点击<strong>修改</strong>仅可修改型号名称；<strong>仅未绑定商品的型号允许删除</strong>。
+            </div>
+            <div class="toolbar-tip" id="statSummary">共 0 条</div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 22%;">型号 <span class="sort-icon">▲▼</span></th>
+                <th style="width: 12%;">是否统计销售额</th>
+                <th style="width: 18%;">用途分类 <span class="sort-icon">▲▼</span></th>
+                <th style="width: 11%;">商品绑定状态 <span class="new-badge">NEW</span></th>
+                <th style="width: 11%;">更新人</th>
+                <th style="width: 14%;">更新时间</th>
+                <th style="width: 12%;">操作 <span class="new-badge">NEW</span></th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination-bar">
+          <span id="pageTotal">共 0 条</span>
+          <select class="el-select" style="min-width:85px;height:26px;font-size:12px;">
+            <option>50条/页</option>
+            <option>100条/页</option>
+          </select>
+          <span class="page-btn">&lt;</span>
+          <span class="page-btn active">1</span>
+          <span class="page-btn">2</span>
+          <span class="page-btn">3</span>
+          <span class="page-btn">...</span>
+          <span class="page-btn">80</span>
+          <span class="page-btn">&gt;</span>
+          <span>前往 <input type="text" value="1" class="el-input" style="width:40px;height:26px;text-align:center;padding:0;"> 页</span>
+        </div>
+      </section>
+        </main>
+
+      <!-- 底部功能设计说明与弹框静态截图区（与正式页面分开） -->
+      <div class="bottom-divider"><span>以下为功能设计说明与弹框保存截图（与正式页面分开展示）</span></div>
+
+      <section class="design-section red-note">
+        <div class="design-section-title">功能设计说明（型号新增 / 修改 / 删除）</div>
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th style="width: 18%;">功能模块</th>
+              <th style="width: 24%;">交互入口</th>
+              <th style="width: 58%;">业务规则与字段说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>新增型号</strong></td>
+              <td>列表标题上方功能菜单区左上角 <code>+ 新增型号</code> 按钮 → 弹窗</td>
+              <td>
+                1. <strong>型号名称</strong>（必填）：去除首尾空格，校验全局唯一性，不可与已有型号重复。<br>
+                2. <strong>是否统计销售额</strong>（选填）：下拉选项 <code>是 / 否</code>。<br>
+                3. <strong>用途分类</strong>（选填）：下拉选项读取系统用途分类字典。<br>
+                4. 保存后自动记录 <strong>更新人</strong>（当前登录人）与 <strong>更新时间</strong>（系统当前时间），默认 <strong>未绑定商品</strong>。
+              </td>
+            </tr>
+            <tr>
+              <td><strong>修改型号</strong></td>
+              <td>表格行内操作列 <code>修改</code> 按钮 → 弹窗</td>
+              <td>
+                1. <strong>仅允许修改“型号名称”</strong>，校验非空与唯一性（排除自身）。<br>
+                2. 弹窗中“是否统计销售额”、“用途分类”字段置灰只读，保持与列表行内下拉编辑职责分离。<br>
+                3. 修改成功后自动刷新“更新人”和“更新时间”。
+              </td>
+            </tr>
+            <tr>
+              <td><strong>删除型号</strong></td>
+              <td>表格行内操作列 <code>删除</code> 按钮 → 二次确认弹窗</td>
+              <td>
+                1. <strong>已绑定商品的型号</strong>：删除按钮置灰禁用，鼠标悬停提示“该型号已绑定商品，不可删除”。<br>
+                2. <strong>未绑定商品的型号</strong>：可点击删除，弹窗二次确认后执行删除（后端同步二次校验绑定状态，防止并发绑定）。
+              </td>
+            </tr>
+            <tr>
+              <td><strong>现有功能兼容</strong></td>
+              <td>原有独立搜索区与行内下拉框</td>
+              <td>
+                1. 搜索区（型号、用途分类、查询、重置）与列表功能菜单区（新增型号）上下分离，与系统整体交互规范保持一致。<br>
+                2. 完整保留原有 <code>是否统计销售额</code>、<code>用途分类</code> 行内下拉直接修改功能，无字段破坏。
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="design-gallery">
+          <!-- 新增弹框静态展示 -->
+          <div class="dialog-snapshot-card">
+            <div class="dialog-snapshot-header">
+              <span>新增型号弹框（示意截图）</span>
+              <span class="new-badge">新增</span>
+            </div>
+            <div class="dialog-snapshot-stage">
+              <div class="static-modal">
+                <div class="modal-header">
+                  <span>新增型号</span>
+                  <span style="color:#909399;font-size:18px;">&times;</span>
+                </div>
+                <div class="modal-body">
+                  <div class="alert-info red-note">新增型号后默认处于“未绑定商品”状态，后续可修改型号名称或删除。</div>
+                  <div class="modal-form-row">
+                    <label><span class="req">*</span>型号名称</label>
+                    <div class="modal-form-ctrl">
+                      <input type="text" class="el-input" value="RVVP-3×1.5" readonly>
+                    </div>
+                  </div>
+                  <div class="modal-form-row">
+                    <label>是否统计销售额</label>
+                    <div class="modal-form-ctrl">
+                      <input type="text" class="el-input" value="是" readonly>
+                      <div class="field-hint">选填，后续也可在列表行内下拉框直接调整。</div>
+                    </div>
+                  </div>
+                  <div class="modal-form-row">
+                    <label>用途分类</label>
+                    <div class="modal-form-ctrl">
+                      <input type="text" class="el-input" value="工业基础线缆" readonly>
+                      <div class="field-hint">选填，后续也可在列表行内下拉框直接调整。</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="modal-footer">
+                  <span class="btn">取消</span>
+                  <span class="btn btn-primary">确定新增</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 修改弹框静态展示 -->
+          <div class="dialog-snapshot-card">
+            <div class="dialog-snapshot-header">
+              <span>修改型号名称弹框（示意截图）</span>
+              <span class="new-badge">仅改名称</span>
+            </div>
+            <div class="dialog-snapshot-stage">
+              <div class="static-modal">
+                <div class="modal-header">
+                  <span>修改型号名称</span>
+                  <span style="color:#909399;font-size:18px;">&times;</span>
+                </div>
+                <div class="modal-body">
+                  <div class="alert-warn red-note">规则提示：此处<strong>仅支持修改型号名称</strong>；如需调整“是否统计销售额”或“用途分类”，请在列表对应行下拉框中直接修改。</div>
+                  <div class="modal-form-row">
+                    <label><span class="req">*</span>型号名称</label>
+                    <div class="modal-form-ctrl">
+                      <input type="text" class="el-input" value="AF-150(镀银)-新版" readonly>
+                    </div>
+                  </div>
+                  <div class="modal-form-row">
+                    <label>是否统计销售额</label>
+                    <div class="modal-form-ctrl">
+                      <input type="text" class="el-input" value="是" disabled>
+                    </div>
+                  </div>
+                  <div class="modal-form-row">
+                    <label>用途分类</label>
+                    <div class="modal-form-ctrl">
+                      <input type="text" class="el-input" value="工业基础线缆" disabled>
+                    </div>
+                  </div>
+                </div>
+                <div class="modal-footer">
+                  <span class="btn">取消</span>
+                  <span class="btn btn-primary">保存修改</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+  </div>
+</div>
+
+<!-- 新增型号 Modal -->
+<div class="modal-mask" id="addModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>新增型号</span>
+      <button class="modal-close" onclick="closeModal('addModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert-info red-note">新增型号后默认处于“未绑定商品”状态，后续可修改型号名称或删除。</div>
+      <div class="modal-form-row">
+        <label><span class="req">*</span>型号名称</label>
+        <div class="modal-form-ctrl">
+          <input type="text" id="addModelName" class="el-input" placeholder="请输入型号名称（需唯一，不可重复）">
+          <div class="field-error" id="addNameError">请输入有效的型号名称</div>
+        </div>
+      </div>
+      <div class="modal-form-row">
+        <label>是否统计销售额</label>
+        <div class="modal-form-ctrl">
+          <select id="addSalesStat" class="el-select">
+            <option value="">请选择</option>
+            <option value="是">是</option>
+            <option value="否">否</option>
+          </select>
+          <div class="field-hint">选填，后续也可在列表行内下拉框直接调整。</div>
+        </div>
+      </div>
+      <div class="modal-form-row">
+        <label>用途分类</label>
+        <div class="modal-form-ctrl">
+          <select id="addCategory" class="el-select">
+            <option value="">请选择</option>
+            <option value="工业基础线缆">工业基础线缆</option>
+            <option value="特种高温线缆">特种高温线缆</option>
+            <option value="新能源线缆">新能源线缆</option>
+            <option value="通信与控制线缆">通信与控制线缆</option>
+          </select>
+          <div class="field-hint">选填，后续也可在列表行内下拉框直接调整。</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('addModal')">取消</button>
+      <button class="btn btn-primary" onclick="submitAdd()">确定新增</button>
+    </div>
+  </div>
+</div>
+
+<!-- 修改型号 Modal -->
+<div class="modal-mask" id="editModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>修改型号名称</span>
+      <button class="modal-close" onclick="closeModal('editModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert-warn red-note">规则提示：此处<strong>仅支持修改型号名称</strong>；如需调整“是否统计销售额”或“用途分类”，请在列表对应行下拉框中直接修改。</div>
+      <div class="modal-form-row">
+        <label><span class="req">*</span>型号名称</label>
+        <div class="modal-form-ctrl">
+          <input type="text" id="editModelName" class="el-input" placeholder="请输入新的型号名称">
+          <div class="field-error" id="editNameError">请输入有效的型号名称</div>
+        </div>
+      </div>
+      <div class="modal-form-row">
+        <label>是否统计销售额</label>
+        <div class="modal-form-ctrl">
+          <input type="text" id="editSalesStat" class="el-input" disabled>
+        </div>
+      </div>
+      <div class="modal-form-row">
+        <label>用途分类</label>
+        <div class="modal-form-ctrl">
+          <input type="text" id="editCategory" class="el-input" disabled>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('editModal')">取消</button>
+      <button class="btn btn-primary" onclick="submitEdit()">保存修改</button>
+    </div>
+  </div>
+</div>
+
+<!-- 删除确认 Modal -->
+<div class="modal-mask" id="deleteModal">
+  <div class="modal-box" style="width: 400px;">
+    <div class="modal-header">
+      <span>删除确认</span>
+      <button class="modal-close" onclick="closeModal('deleteModal')">&times;</button>
+    </div>
+    <div class="modal-body" style="line-height:1.6;">
+      确定要删除未绑定商品的型号 <strong id="delModelLabel" style="color:#303133;"></strong> 吗？<br>
+      <span class="red-note" style="font-size:12px;">删除后该型号记录将被移除，请谨慎操作。</span>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('deleteModal')">取消</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<!-- 功能设计说明 Modal -->
+<div class="modal-mask" id="specModal">
+  <div class="modal-box wide">
+    <div class="modal-header">
+      <span>型号新增 / 修改 / 删除功能设计说明</span>
+      <button class="modal-close" onclick="closeModal('specModal')">&times;</button>
+    </div>
+    <div class="modal-body red-note" style="max-height:70vh;overflow:auto;">
+      <table class="spec-table">
+        <thead>
+          <tr>
+            <th style="width: 18%;">功能模块</th>
+            <th style="width: 22%;">交互入口</th>
+            <th style="width: 60%;">业务规则与字段说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>新增型号</strong></td>
+            <td>列表标题上方功能菜单区左上角 <code>+ 新增型号</code> 按钮 → 弹窗</td>
+            <td>
+              1. <strong>型号名称</strong>（必填）：去除首尾空格，校验全局唯一性，不可与已有型号重复。<br>
+              2. <strong>是否统计销售额</strong>（选填）：下拉选项 <code>是 / 否</code>。<br>
+              3. <strong>用途分类</strong>（选填）：下拉选项读取系统用途分类字典。<br>
+              4. 保存后自动记录 <strong>更新人</strong>（当前登录人）与 <strong>更新时间</strong>（系统当前时间），默认 <strong>未绑定商品</strong>。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>修改型号</strong></td>
+            <td>表格行内操作列 <code>修改</code> 按钮 → 弹窗</td>
+            <td>
+              1. <strong>仅允许修改“型号名称”</strong>，校验非空与唯一性（排除自身）。<br>
+              2. 弹窗中“是否统计销售额”、“用途分类”字段置灰只读，保持与列表行内下拉编辑职责分离。<br>
+              3. 修改成功后自动刷新“更新人”和“更新时间”。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>删除型号</strong></td>
+            <td>表格行内操作列 <code>删除</code> 按钮 → 二次确认弹窗</td>
+            <td>
+              1. <strong>已绑定商品的型号</strong>：删除按钮置灰禁用，鼠标悬停提示“该型号已绑定商品，不可删除”。<br>
+              2. <strong>未绑定商品的型号</strong>：可点击删除，弹窗二次确认后执行删除（后端同步二次校验绑定状态，防止并发绑定）。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>现有功能兼容</strong></td>
+            <td>原有独立搜索区与行内下拉框</td>
+            <td>
+              1. 搜索区（型号、用途分类、查询、重置）与列表功能菜单区（新增型号）上下分离，与系统整体交互规范保持一致。<br>
+              2. 完整保留原有 <code>是否统计销售额</code>、<code>用途分类</code> 行内下拉直接修改功能，无字段破坏。
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="closeModal('specModal')">知道了</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+  const categories = ['工业基础线缆', '特种高温线缆', '新能源线缆', '通信与控制线缆'];
+
+  // Initial data strictly grounded in the current active webpage
+  let tableData = [
+    { id: 1, model: '1.5D-2V', salesStat: '是', category: '', bound: true, updater: '超级管理员', updateTime: '2026-12-01 10:42:38' },
+    { id: 2, model: '2XSLCH', salesStat: '', category: '工业基础线缆', bound: true, updater: '罗志豪', updateTime: '2026-08-13 17:51:59' },
+    { id: 3, model: '2XSLCY', salesStat: '', category: '工业基础线缆', bound: true, updater: '', updateTime: '2026-08-11 14:36:49' },
+    { id: 4, model: '2XSLCYK-J', salesStat: '', category: '工业基础线缆', bound: true, updater: '', updateTime: '2026-08-11 14:36:49' },
+    { id: 5, model: '2XSLSTCH', salesStat: '', category: '工业基础线缆', bound: true, updater: '', updateTime: '2026-08-11 14:36:49' },
+    { id: 6, model: '2YSLCY', salesStat: '', category: '工业基础线缆', bound: true, updater: '', updateTime: '2026-08-11 14:36:49' },
+    { id: 7, model: 'AF', salesStat: '', category: '工业基础线缆', bound: true, updater: '超级管理员', updateTime: '2026-09-29 12:17:20' },
+    { id: 8, model: 'AF-150(镀银)', salesStat: '是', category: '工业基础线缆', bound: true, updater: '超级管理员', updateTime: '2026-12-28 13:21:25' },
+    { id: 9, model: 'AF-250镀镍导体', salesStat: '', category: '', bound: false, updater: '', updateTime: '' },
+    { id: 10, model: 'AF46', salesStat: '', category: '', bound: false, updater: '', updateTime: '' },
+    { id: 11, model: 'AFB-200', salesStat: '', category: '工业基础线缆', bound: true, updater: '', updateTime: '2026-08-11 14:36:49' },
+    { id: 12, model: 'AFF-200', salesStat: '', category: '', bound: false, updater: '', updateTime: '' },
+    { id: 13, model: 'AFP-200(镀银）', salesStat: '', category: '', bound: false, updater: '', updateTime: '' },
+    { id: 14, model: 'AFPF-250-1', salesStat: '', category: '', bound: false, updater: '', updateTime: '' },
+  ];
+
+  let nextId = 15;
+  let currentEditId = null;
+  let currentDeleteId = null;
+
+  function nowStr() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
+  function showToast(msg, type = 'success') {
+    const box = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(() => { el.remove(); }, 2800);
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('show'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+  function renderTable() {
+    const kw = document.getElementById('filterModel').value.trim().toLowerCase();
+    const cat = document.getElementById('filterCategory').value;
+    const filtered = tableData.filter(item => {
+      const mOk = !kw || item.model.toLowerCase().includes(kw);
+      const cOk = !cat || item.category === cat;
+      return mOk && cOk;
+    });
+
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+
+    filtered.forEach(item => {
+      const tr = document.createElement('tr');
+      const catOptions = `<option value="">请选择</option>` + categories.map(c =>
+        `<option value="${c}" ${item.category === c ? 'selected' : ''}>${c}</option>`
+      ).join('');
+
+      tr.innerHTML = `
+        <td class="model-name">${escapeHtml(item.model)}</td>
+        <td>
+          <select class="tbl-select ${item.salesStat ? '' : 'placeholder'}" onchange="updateInline(${item.id}, 'salesStat', this.value)">
+            <option value="">请选择</option>
+            <option value="是" ${item.salesStat === '是' ? 'selected' : ''}>是</option>
+            <option value="否" ${item.salesStat === '否' ? 'selected' : ''}>否</option>
+          </select>
+        </td>
+        <td>
+          <select class="tbl-select ${item.category ? '' : 'placeholder'}" onchange="updateInline(${item.id}, 'category', this.value)">
+            ${catOptions}
+          </select>
+        </td>
+        <td>
+          <span class="bind-tag ${item.bound ? 'bound' : 'unbound'}">${item.bound ? '已绑定商品' : '未绑定商品'}</span>
+        </td>
+        <td>${escapeHtml(item.updater || '')}</td>
+        <td>${escapeHtml(item.updateTime || '')}</td>
+        <td>
+          <div class="op-cell">
+            <button class="btn-text" onclick="openEditModal(${item.id})">修改</button>
+            ${item.bound
+              ? `<button class="btn-text disabled" disabled title="该型号已绑定商品，不可删除">删除</button>`
+              : `<button class="btn-text danger" onclick="openDeleteModal(${item.id})">删除</button>`
+            }
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    document.getElementById('statSummary').innerHTML = `<span class="red-note">当前筛选演示 ${filtered.length} 条（系统共 3966 条）</span>`;
+    document.getElementById('pageTotal').textContent = `共 ${3966 + (tableData.length - 14)} 条`;
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  function resetFilter() {
+    document.getElementById('filterModel').value = '';
+    document.getElementById('filterCategory').value = '';
+    renderTable();
+  }
+
+  function updateInline(id, field, val) {
+    const row = tableData.find(r => r.id === id);
+    if (!row) return;
+    row[field] = val;
+    row.updater = '超级管理员';
+    row.updateTime = nowStr();
+    renderTable();
+    showToast(`已更新 "${row.model}" 的${field === 'salesStat' ? '是否统计销售额' : '用途分类'}`, 'success');
+  }
+
+  function openAddModal() {
+    document.getElementById('addModelName').value = '';
+    document.getElementById('addSalesStat').value = '';
+    document.getElementById('addCategory').value = '';
+    document.getElementById('addNameError').style.display = 'none';
+    openModal('addModal');
+    setTimeout(() => document.getElementById('addModelName').focus(), 80);
+  }
+
+  function submitAdd() {
+    const name = document.getElementById('addModelName').value.trim();
+    const errEl = document.getElementById('addNameError');
+    if (!name) {
+      errEl.textContent = '型号名称不能为空';
+      errEl.style.display = 'block';
+      return;
+    }
+    if (tableData.some(r => r.model.toLowerCase() === name.toLowerCase())) {
+      errEl.textContent = '该型号名称已存在，请勿重复添加';
+      errEl.style.display = 'block';
+      return;
+    }
+    errEl.style.display = 'none';
+
+    tableData.unshift({
+      id: nextId++,
+      model: name,
+      salesStat: document.getElementById('addSalesStat').value,
+      category: document.getElementById('addCategory').value,
+      bound: false,
+      updater: '超级管理员',
+      updateTime: nowStr()
+    });
+    closeModal('addModal');
+    renderTable();
+    showToast(`型号 "${name}" 新增成功`, 'success');
+  }
+
+  function openEditModal(id) {
+    const row = tableData.find(r => r.id === id);
+    if (!row) return;
+    currentEditId = id;
+    document.getElementById('editModelName').value = row.model;
+    document.getElementById('editSalesStat').value = row.salesStat || '未设置';
+    document.getElementById('editCategory').value = row.category || '未设置';
+    document.getElementById('editNameError').style.display = 'none';
+    openModal('editModal');
+    setTimeout(() => document.getElementById('editModelName').focus(), 80);
+  }
+
+  function submitEdit() {
+    const row = tableData.find(r => r.id === currentEditId);
+    if (!row) return;
+    const newName = document.getElementById('editModelName').value.trim();
+    const errEl = document.getElementById('editNameError');
+    if (!newName) {
+      errEl.textContent = '型号名称不能为空';
+      errEl.style.display = 'block';
+      return;
+    }
+    if (tableData.some(r => r.id !== currentEditId && r.model.toLowerCase() === newName.toLowerCase())) {
+      errEl.textContent = '该型号名称已存在，请更换其他名称';
+      errEl.style.display = 'block';
+      return;
+    }
+    errEl.style.display = 'none';
+
+    const oldName = row.model;
+    row.model = newName;
+    row.updater = '超级管理员';
+    row.updateTime = nowStr();
+    closeModal('editModal');
+    renderTable();
+    showToast(`已将型号 "${oldName}" 修改为 "${newName}"`, 'success');
+  }
+
+  function openDeleteModal(id) {
+    const row = tableData.find(r => r.id === id);
+    if (!row || row.bound) return;
+    currentDeleteId = id;
+    document.getElementById('delModelLabel').textContent = `"${row.model}"`;
+    openModal('deleteModal');
+  }
+
+  function confirmDelete() {
+    const idx = tableData.findIndex(r => r.id === currentDeleteId);
+    if (idx === -1) return;
+    const removed = tableData[idx];
+    tableData.splice(idx, 1);
+    closeModal('deleteModal');
+    renderTable();
+    showToast(`型号 "${removed.model}" 已删除`, 'success');
+  }
+
+  renderTable();
+</script>
+</body>
+</html>
