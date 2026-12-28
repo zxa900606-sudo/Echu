@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WMS日常盘点 - PDA端交互原型与交互图（v19）</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6f8; color: #1f2329; }
+  .top-bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 18px; background: #fff; border-bottom: 1px solid #e5e6eb; }
+  .brand { font-weight: 700; font-size: 15px; color: #c62828; }
+  .ver-tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #fdecea; color: #c62828; font-weight: 600; }
+  .mode-btn, .nav-pill { border: 1px solid #d9d9d9; background: #fff; color: #1f2329; border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+  .mode-btn.active, .nav-pill.active { background: #c62828; color: #fff; border-color: #c62828; }
+  .layout { display: flex; gap: 28px; justify-content: center; align-items: flex-start; padding: 24px 18px 48px; max-width: 1180px; margin: 0 auto; }
+  .phone-frame { width: 375px; min-height: 760px; background: #f5f6f8; border: 10px solid #1f2329; border-radius: 34px; overflow: hidden; box-shadow: 0 14px 36px rgba(0,0,0,0.14); position: relative; flex-shrink: 0; }
+  .status-bar { height: 28px; background: #fff; display: flex; justify-content: space-between; align-items: center; padding: 0 14px; font-size: 12px; font-weight: 600; }
+  .pda-nav { height: 48px; background: #c62828; color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 16px; font-weight: 600; }
+  .pda-nav button { background: none; border: none; color: #fff; font-size: 13px; cursor: pointer; }
+  .screen { display: none; padding-bottom: 24px; }
+  .screen.active { display: block; }
+  .search-bar-box { background: #fff; padding: 10px 12px; display: flex; gap: 8px; border-bottom: 1px solid #eef0f3; }
+  .search-input-wrap { flex: 1; border: 1px solid #d9d9d9; border-radius: 18px; padding: 0 12px; display: flex; align-items: center; height: 36px; }
+  .search-input-wrap input { width: 100%; border: none; outline: none; font-size: 13px; }
+  .btn-red { background: #c62828; color: #fff; border: none; border-radius: 18px; padding: 0 16px; height: 36px; font-size: 13px; cursor: pointer; }
+  .plan-card { margin: 10px 12px 0; background: #fff; border: 1px solid #e5e6eb; border-radius: 8px; padding: 12px; cursor: pointer; }
+  .plan-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .plan-no { font-weight: 700; font-size: 14px; }
+  .status-pill { background: #b71c1c; color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 10px; }
+  .plan-meta { font-size: 12px; color: #646a73; line-height: 1.65; }
+  .scope-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+  .scope-link { background: #fdecea; color: #c62828; border: 1px solid #f2c6c2; border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  .plan-user-bar { margin-top: 8px; padding-top: 8px; border-top: 1px solid #eef0f3; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #646a73; }
+  .user-chip { border: 1px solid #d9d9d9; background: #fff; color: #646a73; border-radius: 12px; padding: 2px 9px; font-size: 11px; cursor: pointer; }
+  .user-chip.active { background: #fdecea; color: #c62828; border-color: #c62828; font-weight: 600; }
+  .tabs { display: flex; background: #fff; margin-top: 8px; border-bottom: 1px solid #e5e6eb; }
+  .tab { flex: 1; text-align: center; padding: 11px 0; font-size: 13px; color: #646a73; cursor: pointer; position: relative; }
+  .tab.active { color: #c62828; font-weight: 700; }
+  .tab.active::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 0; height: 3px; background: #c62828; }
+  .scan-box { background: #fff; padding: 12px; }
+  .field-lbl { font-size: 13px; font-weight: 600; margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .field-input { width: 100%; height: 36px; border: 1px solid #d9d9d9; border-radius: 6px; padding: 0 10px; font-size: 13px; margin-bottom: 10px; }
+  .list-head { padding: 10px 12px 6px; display: flex; justify-content: space-between; font-size: 12px; color: #646a73; }
+  .rec-card { margin: 0 12px 8px; background: #fff; border: 1px solid #e5e6eb; border-radius: 6px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; }
+  .rec-title { font-size: 13px; font-weight: 700; }
+  .rec-spec { font-size: 12px; color: #1f2329; margin-top: 3px; }
+  .rec-qty { font-size: 12px; color: #c62828; font-weight: 700; margin-top: 3px; }
+  .upd-badge { background: #fff3e0; border: 1px solid #ffb74d; color: #e65100; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
+  .kpi-bar { background: #fff; padding: 10px 12px; font-size: 11px; color: #1f2329; font-weight: 600; border-bottom: 1px solid #eef0f3; }
+  .kpi-bar span { color: #c62828; font-weight: 700; }
+  .grid-6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px; }
+  .grid-item { background: #fff; border: 1px solid #e5e6eb; border-radius: 10px; padding: 18px 8px; text-align: center; cursor: pointer; position: relative; font-size: 12px; font-weight: 600; }
+  .grid-item.hi { border-color: #c62828; color: #c62828; }
+  .grid-badge { position: absolute; top: 6px; right: 6px; background: #c62828; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 10px; }
+  .empty-hint { text-align: center; color: #646a73; font-size: 13px; line-height: 1.8; margin-top: 110px; }
+  .modal-mask { display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.45); z-index: 30; align-items: flex-end; }
+  .modal-mask.show { display: flex; }
+  .modal-sheet { width: 100%; background: #fff; border-radius: 16px 16px 0 0; padding: 14px 16px 24px; max-height: 72%; overflow-y: auto; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; padding-bottom: 10px; border-bottom: 1px solid #eef0f3; }
+  .mat-item { padding: 10px 0; border-bottom: 1px solid #f2f3f5; font-size: 12px; }
+  .side-panel { flex: 1; background: #fff; border: 1px solid #e5e6eb; border-radius: 12px; padding: 18px 20px; }
+  .side-panel h3 { margin: 0 0 10px; font-size: 16px; }
+  .side-panel ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.8; color: #374151; }
+  .toast { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); background: rgba(31,35,41,0.9); color: #fff; padding: 7px 14px; border-radius: 16px; font-size: 12px; display: none; z-index: 40; }
+  .flow-view { display: none; max-width: 1120px; margin: 24px auto; padding: 0 18px; }
+  .flow-view.active { display: block; }
+  .flow-card { background: #fff; border: 1px solid #e5e6eb; border-radius: 12px; padding: 20px; }
+
+  .loc-prod-item { padding: 10px 0; border-bottom: 1px solid #f2f3f5; font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .loc-prod-qty { color: #c62828; font-weight: 700; }
+
+
+  .scan-lbl-with-logo { display: inline-flex; align-items: center; gap: 6px; }
+  .scan-logo-svg { width: 16px; height: 16px; flex-shrink: 0; color: #c62828; }
+
+
+  .flow-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+  .flow-section-title { margin: 0 0 10px; font-size: 15px; font-weight: 700; color: #b71c1c; }
+  .flow-svg-wrap { width: 100%; overflow-x: auto; border: 1px solid #eef0f3; border-radius: 10px; background: #fafbfc; padding: 12px; }
+  .flow-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 12px; color: #4b5563; }
+  .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  .flow-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 12px; }
+  .flow-table th, .flow-table td { border: 1px solid #e5e6eb; padding: 8px 10px; text-align: left; vertical-align: top; }
+  .flow-table th { background: #fdecea; color: #b71c1c; font-weight: 700; }
+
+</style>
+</head>
+<body>
+  <div class="top-bar">
+    <span class="brand">WMS 日常盘点 · PDA端扫码原型</span>
+    <span class="ver-tag">v19 · 整体页面交互图与流程图</span>
+    <button class="mode-btn active" id="btnProto" onclick="switchMode('proto')">交互原型</button>
+    <button class="mode-btn" id="btnFlow" onclick="switchMode('flow')">页面交互图</button>
+    <button class="nav-pill active" data-s="s1" onclick="goScreen('s1')">1. 工作台</button>
+    <button class="nav-pill" data-s="s2" onclick="goScreen('s2')">2. 盘点扫码检索</button>
+    <button class="nav-pill" data-s="s3" onclick="goScreen('s3')">3. 计划单结果</button>
+    <button class="nav-pill" data-s="s4" onclick="goScreen('s4')">4. 盘点扫码</button>
+    <button class="nav-pill" data-s="s5" onclick="goScreen('s5')">5. 已盘库位</button>
+    <button class="nav-pill" data-s="s6" onclick="goScreen('s6')">6. 已盘商品</button>
+  </div>
+
+  <div class="layout" id="protoView">
+    <div class="phone-frame">
+      <div class="status-bar"><span>12:00</span><span>5G  100%</span></div>
+
+      <div class="screen active" id="s1">
+        <div class="pda-nav"><span></span><span>工作台</span><button onclick="showToast('已退出')">退出</button></div>
+        <div class="grid-6">
+          <div class="grid-item hi" onclick="showToast('进入产品入库')"><span class="grid-badge">3</span>产品入库</div>
+          <div class="grid-item" onclick="showToast('进入拣货出库')">拣货出库</div>
+          <div class="grid-item hi" onclick="goScreen('s2')"><span class="grid-badge">1</span>日常盘点</div>
+          <div class="grid-item" onclick="showToast('进入退货入库')">退货入库</div>
+          <div class="grid-item" onclick="showToast('进入移库调拨')">移库调拨</div>
+          <div class="grid-item" onclick="showToast('进入库存查询')">库存查询</div>
+        </div>
+      </div>
+
+      <div class="screen" id="s2">
+        <div class="pda-nav"><button onclick="goScreen('s1')">‹ 返回</button><span>日常盘点</span><span></span></div>
+        <div class="search-bar-box">
+          <div class="search-input-wrap"><input id="searchInput" value="RCPD20261223000001" placeholder="搜索已领取盘点中的计划单号" /></div>
+          <button class="btn-red" onclick="goScreen('s3')">搜索</button>
+        </div>
+        <div class="empty-hint">仅支持通过扫码领取盘点计划<br />点击【搜索】查看已领取盘点中的计划</div>
+      </div>
+
+      <div class="screen" id="s3">
+        <div class="pda-nav"><button onclick="goScreen('s2')">‹ 返回</button><span>日常盘点</span><span></span></div>
+        <div class="search-bar-box">
+          <div class="search-input-wrap"><input value="RCPD20261223000001" readonly /></div>
+          <button class="btn-red" onclick="showToast('已刷新已领取盘点中的计划')">搜索</button>
+        </div>
+        <div class="plan-card" onclick="goScreen('s4')">
+          <div class="plan-card-head"><span class="plan-no">RCPD20261223000001</span><span class="status-pill">盘点中</span></div>
+          <div class="plan-meta">
+            <div>所属仓库：昆山原料成品仓（虚拟）1号仓库</div>
+            <div>库位组织：昆山原料成品仓（虚拟）组织</div>
+            <div class="scope-row">
+              <span>盘点范围：<strong>2 指定物料</strong></span>
+              
+            </div>
+            <div>盘点开始时间：2026-12-23 09:30:00</div>
+            <div>创建时间：2026-12-23 09:00:00</div>
+          </div>
+        </div>
+        <div class="plan-card" onclick="goScreen('s4')">
+          <div class="plan-card-head"><span class="plan-no">RCPD20261223000002</span><span class="status-pill">盘点中</span></div>
+          <div class="plan-meta">
+            <div>所属仓库：昆山原料成品仓（虚拟）1号仓库</div>
+            <div>库位组织：昆山原料成品仓（虚拟）组织</div>
+            <div class="scope-row"><span>盘点范围：<strong>1 整仓盘点</strong></span></div>
+            <div>盘点开始时间：2026-12-23 10:00:00</div>
+            <div>创建时间：2026-12-23 09:40:00</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="screen" id="s4">
+        <div class="pda-nav"><button onclick="goScreen('s3')">‹ 返回</button><span>盘点扫码</span><span></span></div>
+        <div class="plan-card" style="cursor:default;">
+          <div class="plan-card-head"><span class="plan-no">RCPD20261223000001</span><span class="status-pill">盘点中</span></div>
+          <div class="plan-meta">
+            <div>所属仓库：昆山原料成品仓（虚拟）1号仓库</div>
+            <div>库位组织：昆山原料成品仓（虚拟）组织</div>
+            <div class="scope-row">
+              <span>盘点范围：<strong id="scopeText">2 指定物料</strong></span>
+              <button class="scope-link" id="viewMaterialsBtn" type="button" onclick="openMaterialsModal('RCPD20261223000001')">查看盘点物料</button>
+            </div>
+            <div>盘点开始时间：2026-12-23 09:30:00</div>
+          </div>
+          <div class="plan-user-bar">
+            <span>当前盘点账号：</span>
+            <span>
+              <button class="user-chip active" id="uZhang" onclick="switchUser('张伟')">张伟</button>
+              <button class="user-chip" id="uLi" onclick="switchUser('李明')">李明</button>
+            </span>
+          </div>
+</div>
+        <div class="tabs">
+          <div class="tab active" onclick="goScreen('s4')">盘点扫码</div>
+          <div class="tab" onclick="goScreen('s5')">已盘库位</div>
+          <div class="tab" onclick="goScreen('s6')">已盘商品</div>
+        </div>
+        <div class="scan-box">
+          <div class="field-lbl"><span class="scan-lbl-with-logo"><svg class="scan-logo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3"/><path d="M20 8V5a1 1 0 0 0-1-1h-3"/><path d="M4 16v3a1 1 0 0 0 1 1h3"/><path d="M20 16v3a1 1 0 0 1-1 1h-3"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg>货位扫码</span></div>
+          <input class="field-input" value="1-01-A-2-02-1" />
+          <div class="field-lbl"><span class="scan-lbl-with-logo"><svg class="scan-logo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2"/><path d="M20 7V5a1 1 0 0 0-1-1h-2"/><path d="M4 17v2a1 1 0 0 0 1 1h2"/><path d="M20 17v2a1 1 0 0 1-1 1h-2"/><path d="M7 9v6"/><path d="M10.5 9v6"/><path d="M13.5 9v6"/><path d="M17 9v6"/></svg>合格证条码扫码</span><span style="color:#c62828;font-size:11px;font-weight:400;">请扫描货位下需盘点的合格证</span></div>
+          <input class="field-input" id="barcodeInput" placeholder="PDA扫码枪触发或输入条码后按 Enter" onkeydown="if(event.key==='Enter') handleScan()" />
+        </div>
+        <div class="list-head"><span>当前货位已盘条码数：<strong id="scanCount">3</strong></span><span>重复扫码将显示更新标签</span></div>
+        <div id="scanList">
+          <div class="rec-card"><div><div class="rec-title">条码号：B20261223000101</div><div class="rec-spec">B021324344-RVVP-2×1.5-黑色</div><div class="rec-qty">数量：100 M</div></div><span class="upd-badge">更新</span></div>
+          <div class="rec-card"><div><div class="rec-title">条码号：B20261223000102</div><div class="rec-spec">B021324344-RVVP-2×1.5-黑色</div><div class="rec-qty">数量：100 M</div></div></div>
+          <div class="rec-card"><div><div class="rec-title">条码号：B20261223000103</div><div class="rec-spec">B021324345-BVR-2.5-蓝色</div><div class="rec-qty">数量：150 M</div></div></div>
+        </div>
+      </div>
+
+      <div class="screen" id="s5">
+        <div class="pda-nav"><button onclick="goScreen('s3')">‹ 返回</button><span>盘点扫码</span><span></span></div>
+        <div class="plan-card" style="cursor:default;">
+          <div class="plan-card-head"><span class="plan-no">RCPD20261223000001</span><span class="status-pill">盘点中</span></div>
+          <div class="plan-meta">
+            <div>所属仓库：昆山原料成品仓（虚拟）1号仓库</div>
+            <div>库位组织：昆山原料成品仓（虚拟）组织</div>
+            <div class="scope-row">
+              <span>盘点范围：<strong id="scopeText">2 指定物料</strong></span>
+              <button class="scope-link" id="viewMaterialsBtn" type="button" onclick="openMaterialsModal('RCPD20261223000001')">查看盘点物料</button>
+            </div>
+            <div>盘点开始时间：2026-12-23 09:30:00</div>
+          </div>
+          <div class="plan-user-bar">
+            <span>当前盘点账号：</span>
+            <span>
+              <button class="user-chip active" id="uZhang" onclick="switchUser('张伟')">张伟</button>
+              <button class="user-chip" id="uLi" onclick="switchUser('李明')">李明</button>
+            </span>
+          </div>
+</div>
+        <div class="tabs">
+          <div class="tab" onclick="goScreen('s4')">盘点扫码</div>
+          <div class="tab active" onclick="goScreen('s5')">已盘库位</div>
+          <div class="tab" onclick="goScreen('s6')">已盘商品</div>
+        </div>
+        <div class="kpi-bar">已盘库位 <span>2</span>　已盘商品数 <span>3</span>　已盘卷数 <span>4</span></div>
+        <div class="plan-card" onclick="openLocProductsModal('1-01-A-2-02-1')">
+          <div class="plan-card-head"><span class="plan-no">库位号：1-01-A-2-02-1</span><span style="color:#c62828;font-size:12px;">查看商品 ›</span></div>
+          <div class="plan-meta">商品数：<strong>2</strong>　卷数：<strong>3</strong></div>
+        </div>
+        <div class="plan-card" onclick="openLocProductsModal('1-01-A-2-03-0')">
+          <div class="plan-card-head"><span class="plan-no">库位号：1-01-A-2-03-0</span><span style="color:#c62828;font-size:12px;">查看商品 ›</span></div>
+          <div class="plan-meta">商品数：<strong>1</strong>　卷数：<strong>1</strong></div>
+        </div>
+      </div>
+
+      <div class="screen" id="s6">
+        <div class="pda-nav"><button onclick="goScreen('s3')">‹ 返回</button><span>盘点扫码</span><span></span></div>
+        <div class="plan-card" style="cursor:default;">
+          <div class="plan-card-head"><span class="plan-no">RCPD20261223000001</span><span class="status-pill">盘点中</span></div>
+          <div class="plan-meta">
+            <div>所属仓库：昆山原料成品仓（虚拟）1号仓库</div>
+            <div>库位组织：昆山原料成品仓（虚拟）组织</div>
+            <div class="scope-row">
+              <span>盘点范围：<strong id="scopeText">2 指定物料</strong></span>
+              <button class="scope-link" id="viewMaterialsBtn" type="button" onclick="openMaterialsModal('RCPD20261223000001')">查看盘点物料</button>
+            </div>
+            <div>盘点开始时间：2026-12-23 09:30:00</div>
+          </div>
+          <div class="plan-user-bar">
+            <span>当前盘点账号：</span>
+            <span>
+              <button class="user-chip active" id="uZhang" onclick="switchUser('张伟')">张伟</button>
+              <button class="user-chip" id="uLi" onclick="switchUser('李明')">李明</button>
+            </span>
+          </div>
+</div>
+        <div class="tabs">
+          <div class="tab" onclick="goScreen('s4')">盘点扫码</div>
+          <div class="tab" onclick="goScreen('s5')">已盘库位</div>
+          <div class="tab active" onclick="goScreen('s6')">已盘商品</div>
+        </div>
+        <div class="kpi-bar">已盘商品规格数 <span>3</span></div>
+        <div class="plan-card" style="cursor:default;"><div class="rec-title">B021324344-RVVP-2×1.5-黑色</div><div class="plan-meta">已盘卷数：<strong>2</strong>　数量：<strong style="color:#c62828;">200 M</strong><br />涉及库位：1-01-A-2-02-1</div></div>
+        <div class="plan-card" style="cursor:default;"><div class="rec-title">B021324345-BVR-2.5-蓝色</div><div class="plan-meta">已盘卷数：<strong>1</strong>　数量：<strong style="color:#c62828;">150 M</strong><br />涉及库位：1-01-A-2-02-1</div></div>
+        <div class="plan-card" style="cursor:default;"><div class="rec-title">B021324346-BV-4-红色</div><div class="plan-meta">已盘卷数：<strong>1</strong>　数量：<strong style="color:#c62828;">200 M</strong><br />涉及库位：1-01-A-2-03-0</div></div>
+      </div>
+
+            <div class="modal-mask" id="locProductsModal" onclick="if(event.target===this) closeLocProductsModal()">
+        <div class="modal-sheet">
+          <div class="modal-head">
+            <span id="locProductsModalTitle">库位已盘商品</span>
+            <button onclick="closeLocProductsModal()" style="border:none;background:none;font-size:18px;cursor:pointer;">×</button>
+          </div>
+          <div id="locProductsBody"></div>
+        </div>
+      </div>
+
+      <div class="modal-mask" id="materialsModal" onclick="if(event.target===this) closeMaterialsModal()">
+        <div class="modal-sheet">
+          <div class="modal-head">
+            <span id="materialsModalTitle">盘点物料（商品）</span>
+            <button onclick="closeMaterialsModal()" style="border:none;background:none;font-size:18px;cursor:pointer;">×</button>
+          </div>
+          <div id="materialsBody">
+            <div class="mat-item"><strong>B021324344-RVVP-2×1.5-黑色</strong></div>
+            <div class="mat-item"><strong>B021324345-BVR-2.5-蓝色</strong></div>
+            <div class="mat-item"><strong>B021324346-BV-4-红色</strong></div>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <div class="side-panel">
+      <h3>页面与交互说明（v19）</h3>
+      <ul>
+        <li><strong>盘点范围字段：</strong>计划单结果页、盘点扫码页、已盘库位页、已盘商品页的盘点计划卡片均增加<strong>「盘点范围」</strong>，枚举为 <strong>1 整仓盘点</strong>、<strong>2 指定物料</strong>。</li>
+        <li><strong>查看盘点物料：</strong>仅在「盘点扫码」页面顶部盘点计划卡片展示「查看盘点物料」按钮（当范围为 2 指定物料时可点击查看）；日常盘点列表卡片及已盘库位/已盘商品卡片不提供点击查看盘点物料，已移除切换范围演示功能。</li>
+        <li><strong>检索与协同：</strong>仅支持扫码领取计划，「搜索」检索已领取盘点中计划；支持张伟 / 李明切换多人协同盘点。</li>
+      <li><strong>盘点物料弹框：<<strong>产品编码-型号-规格-护套颜色</strong>展示。</li>
+      <li><strong>扫码 Logo 与产品信息：</strong>「货位扫码」与「合格证条码扫码」标题均增加专属扫描图标；扫码记录、盘点物料弹框、库位商品明细及已盘商品统一按 <strong>B021324344-RVVP-2×1.5-黑色</strong> 格式展示。</li>
+      <li><strong>顶部卡片样式统一：</strong>切换至「已盘库位」与「已盘商品」时，顶部盘点计划卡片与「盘点扫码」保持完全一致的布局、盘点范围、「查看盘点物料」入口及账号切换栏。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="flow-view" id="flowView">
+    <div class="flow-card flow-grid">
+      <div>
+        <h3 class="flow-section-title">一、整体页面交互图（PDA 端 6 页与弹框联动）</h3>
+        <div class="flow-svg-wrap">
+          <svg viewBox="0 0 1060 360" width="100%" style="min-width:860px;height:auto;" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#c62828"/>
+              </marker>
+              <marker id="arrGray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#646a73"/>
+              </marker>
+            </defs>
+            <!-- Nodes -->
+            <rect x="20" y="110" width="145" height="72" rx="10" fill="#fff" stroke="#c62828" stroke-width="2"/>
+            <text x="92" y="138" text-anchor="middle" font-size="13" font-weight="700" fill="#1f2329">1. 工作台</text>
+            <text x="92" y="160" text-anchor="middle" font-size="11" fill="#646a73">点击「日常盘点」(角标1)</text>
+
+            <rect x="215" y="110" width="165" height="72" rx="10" fill="#fff" stroke="#c62828" stroke-width="2"/>
+            <text x="297" y="138" text-anchor="middle" font-size="13" font-weight="700" fill="#1f2329">2. 盘点扫码检索</text>
+            <text x="297" y="160" text-anchor="middle" font-size="11" fill="#646a73">仅扫码领取；搜索已领取计划</text>
+
+            <rect x="430" y="110" width="175" height="72" rx="10" fill="#fff" stroke="#c62828" stroke-width="2"/>
+            <text x="517" y="138" text-anchor="middle" font-size="13" font-weight="700" fill="#1f2329">3. 计划单结果</text>
+            <text x="517" y="158" text-anchor="middle" font-size="10.5" fill="#646a73">盘点范围：1整仓 / 2指定物料</text>
+
+            <rect x="665" y="110" width="175" height="72" rx="10" fill="#fdecea" stroke="#c62828" stroke-width="2"/>
+            <text x="752" y="138" text-anchor="middle" font-size="13" font-weight="700" fill="#b71c1c">4. 盘点扫码</text>
+            <text x="752" y="158" text-anchor="middle" font-size="10.5" fill="#1f2329">顶部卡含查看物料 &amp; 账号切换</text>
+
+            <rect x="895" y="38" width="145" height="68" rx="10" fill="#fff" stroke="#646a73" stroke-width="1.6"/>
+            <text x="967" y="66" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1f2329">5. 已盘库位</text>
+            <text x="967" y="86" text-anchor="middle" font-size="10.5" fill="#646a73">卷数口径 · 顶部卡一致</text>
+
+            <rect x="895" y="198" width="145" height="68" rx="10" fill="#fff" stroke="#646a73" stroke-width="1.6"/>
+            <text x="967" y="226" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1f2329">6. 已盘商品</text>
+            <text x="967" y="246" text-anchor="middle" font-size="10.5" fill="#646a73">规格聚合 · 顶部卡一致</text>
+
+            <!-- Modals -->
+            <rect x="655" y="255" width="195" height="68" rx="10" fill="#fff3e0" stroke="#e65100" stroke-width="1.8"/>
+            <text x="752" y="283" text-anchor="middle" font-size="12" font-weight="700" fill="#e65100">弹框A：查看盘点物料</text>
+            <text x="752" y="303" text-anchor="middle" font-size="10" fill="#4b5563">编码-型号-规格-护套颜色</text>
+
+            <rect x="880" y="295" width="165" height="56" rx="10" fill="#fff3e0" stroke="#e65100" stroke-width="1.6"/>
+            <text x="962" y="319" text-anchor="middle" font-size="11.5" font-weight="700" fill="#e65100">弹框B：库位查看商品</text>
+            <text x="962" y="337" text-anchor="middle" font-size="10" fill="#4b5563">产品卷数 + 数量(去条码数)</text>
+
+            <!-- Arrows -->
+            <line x1="165" y1="146" x2="215" y2="146" stroke="#c62828" stroke-width="2" marker-end="url(#arrRed)"/>
+            <line x1="380" y1="146" x2="430" y2="146" stroke="#c62828" stroke-width="2" marker-end="url(#arrRed)"/>
+            <line x1="605" y1="146" x2="665" y2="146" stroke="#c62828" stroke-width="2" marker-end="url(#arrRed)"/>
+            <path d="M 840 128 L 895 72" stroke="#646a73" stroke-width="1.8" fill="none" marker-end="url(#arrGray)"/>
+            <path d="M 840 164 L 895 232" stroke="#646a73" stroke-width="1.8" fill="none" marker-end="url(#arrGray)"/>
+            <path d="M 967 106 L 967 198" stroke="#646a73" stroke-width="1.4" stroke-dasharray="4 3" fill="none"/>
+            <line x1="752" y1="182" x2="752" y2="255" stroke="#c62828" stroke-width="1.8" marker-end="url(#arrRed)"/>
+            <path d="M 967 106 L 967 295" stroke="#c62828" stroke-width="1.6" stroke-dasharray="4 3" fill="none" marker-end="url(#arrRed)"/>
+          </svg>
+        </div>
+        <div class="flow-legend">
+          <span><i class="legend-dot" style="background:#c62828;"></i>主路径 / 关键联动</span>
+          <span><i class="legend-dot" style="background:#646a73;"></i>Tab 切换（顶部计划卡片样式保持一致）</span>
+          <span><i class="legend-dot" style="background:#e65100;"></i>底部抽屉/弹框明细</span>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="flow-section-title">二、日常盘点业务流程图（含盘点范围与多人协同分支）</h3>
+        <div class="flow-svg-wrap">
+          <svg viewBox="0 0 1060 250" width="100%" style="min-width:860px;height:auto;" xmlns="http://www.w3.org/2000/svg">
+            <rect x="20" y="92" width="135" height="62" rx="8" fill="#1f2329"/>
+            <text x="87" y="120" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">扫码领取计划</text>
+            <text x="87" y="139" text-anchor="middle" font-size="10" fill="#d1d5db">仅支持扫码领取</text>
+
+            <rect x="190" y="92" width="145" height="62" rx="8" fill="#fff" stroke="#c62828" stroke-width="1.8"/>
+            <text x="262" y="120" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2329">检索盘点中计划</text>
+            <text x="262" y="139" text-anchor="middle" font-size="10" fill="#646a73">搜索已领取单号</text>
+
+            <polygon points="415,78 485,123 415,168 345,123" fill="#fdecea" stroke="#c62828" stroke-width="1.8"/>
+            <text x="415" y="120" text-anchor="middle" font-size="11" font-weight="700" fill="#b71c1c">盘点范围</text>
+            <text x="415" y="135" text-anchor="middle" font-size="9.5" fill="#1f2329">1整仓/2物料</text>
+
+            <rect x="530" y="34" width="175" height="54" rx="8" fill="#fff" stroke="#646a73" stroke-width="1.5"/>
+            <text x="617" y="58" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1f2329">2 指定物料：可查看物料</text>
+            <text x="617" y="76" text-anchor="middle" font-size="10" fill="#646a73">仅扫码页顶部卡可点弹框</text>
+
+            <rect x="530" y="156" width="175" height="54" rx="8" fill="#fff" stroke="#646a73" stroke-width="1.5"/>
+            <text x="617" y="180" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1f2329">1 整仓盘点：全仓扫码</text>
+            <text x="617" y="198" text-anchor="middle" font-size="10" fill="#646a73">无指定物料弹框入口</text>
+
+            <rect x="748" y="92" width="155" height="62" rx="8" fill="#fff" stroke="#c62828" stroke-width="1.8"/>
+            <text x="825" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2329">货位 + 合格证扫码</text>
+            <text x="825" y="138" text-anchor="middle" font-size="10" fill="#646a73">重复扫码置顶「更新」</text>
+
+            <rect x="935" y="92" width="110" height="62" rx="8" fill="#b71c1c"/>
+            <text x="990" y="120" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">按账号汇总</text>
+            <text x="990" y="139" text-anchor="middle" font-size="10" fill="#fdecea">库位/商品/提交</text>
+
+            <line x1="155" y1="123" x2="190" y2="123" stroke="#c62828" stroke-width="2" marker-end="url(#arrRed)"/>
+            <line x1="335" y1="123" x2="345" y2="123" stroke="#c62828" stroke-width="2" marker-end="url(#arrRed)"/>
+            <path d="M 485 105 L 530 61" stroke="#c62828" stroke-width="1.8" fill="none" marker-end="url(#arrRed)"/>
+            <path d="M 485 141 L 530 183" stroke="#646a73" stroke-width="1.8" fill="none" marker-end="url(#arrGray)"/>
+            <path d="M 705 61 L 748 110" stroke="#c62828" stroke-width="1.8" fill="none" marker-end="url(#arrRed)"/>
+            <path d="M 705 183 L 748 136" stroke="#646a73" stroke-width="1.8" fill="none" marker-end="url(#arrGray)"/>
+            <line x1="903" y1="123" x2="935" y2="123" stroke="#c62828" stroke-width="2" marker-end="url(#arrRed)"/>
+          </svg>
+        </div>
+      </div>
+
+      <table class="flow-table">
+        <thead>
+          <tr>
+            <th style="width:18%;">节点 / 弹框</th>
+            <th style="width:32%;">触发条件与入口</th>
+            <th style="width:50%;">核心规则与字段口径</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>盘点范围</strong></td>
+            <td>计划单结果页、盘点扫码页、已盘库位页、已盘商品页卡片</td>
+            <td>枚举值：<strong>1 整仓盘点</strong>、<strong>2 指定物料</strong>；列表卡片仅展示字段，不提供点击查看盘点物料。</td>
+          </tr>
+          <tr>
+            <td><strong>查看盘点物料</strong></td>
+            <td>仅「盘点扫码」页顶部盘点计划卡片（范围为 2 指定物料时）</td>
+            <td>弹框去除单位与指定盘点状态；产品按 <strong>产品编码-型号-规格-护套颜色</strong>（如 <code>B021324344-RVVP-2×1.5-黑色</code>）展示。</td>
+          </tr>
+          <tr>
+            <td><strong>已盘库位 &amp; 查看商品</strong></td>
+            <td>「已盘库位」Tab → 点击库位卡片或「查看商品 ›」</td>
+            <td>库位口径改为<strong>卷数</strong>并去除数量字段；弹框保留产品与数量、显示卷数、去除条码数；顶部计划卡片与盘点扫码保持一致。</td>
+          </tr>
+          <tr>
+            <td><strong>多人协同账号</strong></td>
+            <td>顶部计划卡片底部「当前盘点账号」切换（张伟 / 李明）</td>
+            <td>按当前登录账号隔离统计已盘库位、已盘商品与扫码明细；重复扫码置顶显示橙色「更新」标签。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    function switchMode(mode) {
+      document.getElementById('protoView').style.display = mode === 'proto' ? 'flex' : 'none';
+      document.getElementById('flowView').classList.toggle('active', mode === 'flow');
+      document.getElementById('btnProto').classList.toggle('active', mode === 'proto');
+      document.getElementById('btnFlow').classList.toggle('active', mode === 'flow');
+    }
+    function goScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      document.querySelectorAll('.nav-pill').forEach(p => p.classList.toggle('active', p.dataset.s === id));
+    }
+    function switchUser(name) {
+      document.getElementById('uZhang').classList.toggle('active', name === '张伟');
+      document.getElementById('uLi').classList.toggle('active', name === '李明');
+      showToast('已切换当前盘点账号：' + name);
+    }
+function openMaterialsModal(planNo) {
+      document.getElementById('materialsModalTitle').textContent = '盘点物料（商品）· ' + planNo;
+      const items = [
+        'B021324344-RVVP-2×1.5-黑色',
+        'B021324345-BVR-2.5-蓝色',
+        'B021324346-BV-4-红色'
+      ];
+      document.getElementById('materialsBody').innerHTML = items
+        .map(item => '<div class="mat-item"><strong>' + item + '</strong></div>')
+        .join('');
+      document.getElementById('materialsModal').classList.add('show');
+    }
+    function closeMaterialsModal() {
+      document.getElementById('materialsModal').classList.remove('show');
+    }
+    function handleScan() {
+      const inp = document.getElementById('barcodeInput');
+      const code = (inp.value || '').trim();
+      if (!code) { showToast('请扫描或输入条码'); return; }
+      const list = document.getElementById('scanList');
+      const card = document.createElement('div');
+      card.className = 'rec-card';
+      card.innerHTML = '<div><div class="rec-title">条码号：' + code + '</div><div class="rec-spec">B021324344-RVVP-2×1.5-黑色</div><div class="rec-qty">数量：100 M</div></div><span class="upd-badge">更新</span>';
+      list.prepend(card);
+      document.getElementById('scanCount').textContent = list.children.length;
+      inp.value = '';
+      showToast('已更新条码：' + code);
+    }
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window._t);
+      window._t = setTimeout(() => { t.style.display = 'none'; }, 1800);
+    }
+  
+    const LOC_PRODUCTS_DATA = {
+      '1-01-A-2-02-1': [
+        { name: 'B021324344-RVVP-2×1.5-黑色', rolls: '2 卷', qty: '200 M' },
+        { name: 'B021324345-BVR-2.5-蓝色', rolls: '1 卷', qty: '150 M' }
+      ],
+      '1-01-A-2-03-0': [
+        { name: 'B021324346-BV-4-红色', rolls: '1 卷', qty: '200 M' }
+      ]
+    };
+    function openLocProductsModal(locCode) {
+      document.getElementById('locProductsModalTitle').textContent = '已盘商品 · 库位 ' + locCode;
+      const list = LOC_PRODUCTS_DATA[locCode] || [];
+      document.getElementById('locProductsBody').innerHTML = list.map(p =>
+        '<div class="loc-prod-item"><div><strong>' + p.name + '</strong><br /><span style="color:#646a73;">卷数：' + p.rolls + '</span></div><span class="loc-prod-qty">' + p.qty + '</span></div>'
+      ).join('');
+      document.getElementById('locProductsModal').classList.add('show');
+    }
+    function closeLocProductsModal() {
+      document.getElementById('locProductsModal').classList.remove('show');
+    }
+
+  </script>
+</body>
+</html>
